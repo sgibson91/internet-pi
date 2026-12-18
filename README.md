@@ -98,7 +98,10 @@ tailscale_ssh: false                 # set true to enable Tailscale SSH
 tailscale_extra_args: ''             # e.g. '--advertise-exit-node'
 ```
 
-> Note: `tailscale_authkey` is stored in plain text in `config.yml`. Keep that file out of version control, or encrypt it with `ansible-vault`. The key is only used when the Pi is not already connected to a tailnet.
+> Note: `tailscale_authkey` is stored in plain text in `config.yml`. Keep that file out of version control, or encrypt it with `ansible-vault`.
+
+`tailscale up` runs when the Pi is not already connected to a tailnet, and again whenever `tailscale_authkey`, `tailscale_ssh` or `tailscale_extra_args` changes. The playbook detects changes by storing a hash of those values in `/var/lib/tailscale/internet-pi-up.sha256` on the Pi. It runs `tailscale up --reset`, so any setting not in your config returns to its default, including options you set by hand with `tailscale set`. Put anything you want to keep in `tailscale_extra_args`. A rerun with an auth key re-registers the node, so the key must still be valid.
+
 ### PoE HAT fan
 
 The official Raspberry Pi PoE and PoE+ HAT fans spin up at around 40°C by default. Set `poe_fan_enable: true` to write [quieter fan thresholds](https://www.jeffgeerling.com/blog/2021/taking-control-pi-poe-hats-overly-aggressive-fan/) to the Pi's boot config (`/boot/firmware/config.txt` on Bookworm, `/boot/config.txt` otherwise). Adjust the four step temperatures (in °C) with `poe_fan_temps`. A reboot is needed for the change to take effect. The playbook does this automatically as its last task when run against a remote Pi, only if the settings changed. When run locally on the Pi (`connection=local`), it won't reboot, so reboot the Pi yourself.
